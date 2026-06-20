@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Rumesen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+<!-- ============ AUTH: LOGIN ============ -->
+<div class="screen" id="screen-login" data-active="true">
+  <div class="auth-wrap">
+    <div class="auth-logo">Rumesen</div>
+    <div class="auth-sub">P2P-мессенджер без компромиссов</div>
+    <div class="auth-toggle">
+      <button class="active" id="login-tab-pass" onclick="setLoginTab('pass')">Логин и пароль</button>
+      <button id="login-tab-phone" onclick="setLoginTab('phone')">По телефону</button>
+    </div>
+    <div id="login-pass-fields">
+      <div class="auth-field">
+        <label>Логин</label>
+        <input class="auth-input" id="login-username" placeholder="ваш логин" autocomplete="off">
+      </div>
+      <div class="auth-field">
+        <label>Пароль</label>
+        <input class="auth-input" type="password" id="login-password" placeholder="••••••••">
+      </div>
+    </div>
+    <div id="login-phone-fields" class="hidden">
+      <div class="auth-field">
+        <label>Номер телефона <span class="auth-disabled-tag">пока недоступно</span></label>
+        <input class="auth-input" placeholder="+7 ___ ___ ____" disabled>
+      </div>
+    </div>
+    <button class="auth-btn" onclick="doLogin()">Войти</button>
+    <div class="auth-switch-link">Нет аккаунта? <b onclick="goScreen('screen-register')">Зарегистрироваться</b></div>
+  </div>
+</div>
+
+<!-- ============ AUTH: REGISTER ============ -->
+<div class="screen offscreen-r" id="screen-register" data-active="false">
+  <div class="auth-wrap">
+    <div class="auth-logo">Создать аккаунт</div>
+    <div class="auth-sub">Логин от 5 латинских букв, без спецсимволов</div>
+    <div class="auth-toggle">
+      <button class="active">По логину</button>
+      <button disabled style="opacity:.4">По телефону <span class="auth-disabled-tag">скоро</span></button>
+    </div>
+    <div class="auth-field">
+      <label>Логин</label>
+      <input class="auth-input" id="reg-username" placeholder="например: alexsmith" oninput="validateUsername()">
+      <div class="pw-strength-label" id="username-hint" style="color:var(--txt-faint)">от 5 символов, только английские буквы и цифры</div>
+    </div>
+    <div class="auth-field">
+      <label>Пароль</label>
+      <input class="auth-input" type="password" id="reg-password" placeholder="8–16 символов, можно спецсимволы" oninput="checkPasswordStrength()">
+      <div class="pw-strength"><div class="pw-strength-fill" id="pw-fill"></div></div>
+      <div class="pw-strength-label" id="pw-label">Оценка ИИ: —</div>
+    </div>
+    <div class="auth-field">
+      <label>Повторите пароль</label>
+      <input class="auth-input" type="password" id="reg-password2" placeholder="••••••••">
+    </div>
+    <button class="auth-btn" onclick="doRegister()">Зарегистрироваться</button>
+    <div class="auth-switch-link">Уже есть аккаунт? <b onclick="goScreen('screen-login')">Войти</b></div>
+  </div>
+</div>
+
+<!-- ============ MAIN APP SHELL ============ -->
+<div class="screen offscreen-r" id="screen-main" data-active="false">
+
+  <!-- ---- TAB: CHATS ---- -->
+  <div class="tab-page" id="tab-chats">
+    <div class="topbar">
+      <div class="brand-row">
+        <div class="brand-name" id="brand-name-chats"><span>R</span><span>u</span><span>m</span><span>e</span><span>s</span><span>e</span><span>n</span></div>
+        <div class="status-pill" id="status-pill-chats"><span class="status-dot"></span><span id="status-text-chats">в сети</span></div>
+      </div>
+      <div class="search-bar">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input placeholder="Поиск чатов, людей, каналов, ботов" oninput="filterChats(this.value)">
+      </div>
+      <div class="search-scope">
+        <button class="active" data-scope="chats">Чаты и сообщения</button>
+        <button data-scope="users">Пользователи</button>
+        <button data-scope="channels">Каналы</button>
+        <button data-scope="bots">Боты</button>
+      </div>
+    </div>
+    <div class="scroll-area" id="chats-list"></div>
+  </div>
+
+  <!-- ---- TAB: FRIENDS ---- -->
+  <div class="tab-page hidden" id="tab-friends">
+    <div class="topbar">
+      <div class="brand-row">
+        <div class="brand-name"><span>Д</span><span>р</span><span>у</span><span>з</span><span>ь</span><span>я</span></div>
+      </div>
+      <div class="search-bar">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input placeholder="Поиск друзей и контактов" oninput="filterFriends(this.value)">
+      </div>
+    </div>
+    <div class="scroll-area">
+      <div class="tile-row">
+        <button class="tile" onclick="openQR('show')">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><line x1="14" y1="14" x2="14" y2="21"/><line x1="21" y1="14" x2="21" y2="21"/><line x1="14" y1="17.5" x2="21" y2="17.5"/></svg>
+          <span>Мой QR-код</span>
+        </button>
+        <button class="tile" onclick="openQR('scan')">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7V4a1 1 0 0 1 1-1h3"/><path d="M17 3h3a1 1 0 0 1 1 1v3"/><path d="M21 17v3a1 1 0 0 1-1 1h-3"/><path d="M7 21H4a1 1 0 0 1-1-1v-3"/><line x1="3" y1="12" x2="21" y2="12"/></svg>
+          <span>Сканировать QR</span>
+        </button>
+      </div>
+
+      <div class="section-label">Заявки в друзья</div>
+      <div id="requests-list"></div>
+
+      <div class="create-row">
+        <button class="create-tile" onclick="openCreate('group')">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Создать группу<br><small style="color:var(--txt-faint); font-weight:400;">до 125 участников</small></span>
+        </button>
+        <button class="create-tile" onclick="openCreate('channel')">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7Z"/></svg>
+          <span>Создать канал<br><small style="color:var(--txt-faint); font-weight:400;">паблик или приват</small></span>
+        </button>
+      </div>
+
+      <div class="section-label">Друзья и контакты</div>
+      <div id="friends-list"></div>
+    </div>
+    <button class="add-fab" onclick="openCreate('addcontact')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0a0a0c" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+  </div>
+
+  <!-- ---- TAB: CALLS ---- -->
+  <div class="tab-page hidden" id="tab-calls">
+    <div class="topbar">
+      <div class="brand-row">
+        <div class="brand-name"><span>З</span><span>в</span><span>о</span><span>н</span><span>к</span><span>и</span></div>
+      </div>
+    </div>
+    <div class="scroll-area">
+      <div class="stats-card">
+        <div class="stats-item"><div class="stats-num" id="stat-total-calls">0</div><div class="stats-label">Звонков</div></div>
+        <div class="stats-item"><div class="stats-num" id="stat-total-time">0м</div><div class="stats-label">Всего времени</div></div>
+        <div class="stats-item"><div class="stats-num" id="stat-contacts">0</div><div class="stats-label">Собеседников</div></div>
+      </div>
+      <div class="section-label">История</div>
+      <div id="calls-list"></div>
+    </div>
+  </div>
+
+  <!-- ---- TAB: PROFILE/SETTINGS ---- -->
+  <div class="tab-page hidden" id="tab-settings">
+    <div class="scroll-area" style="padding-bottom:110px;">
+      <div class="profile-header">
+        <div class="profile-topbar">
+          <div></div>
+          <button class="icon-btn" onclick="openProfileEdit()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4Z"/></svg>
+          </button>
+        </div>
+        <div class="profile-avatar-wrap">
+          <div class="profile-avatar" id="my-avatar">А</div>
+          <div class="profile-name" id="my-name">Александр</div>
+          <div class="profile-handle" id="my-handle">@alexsmith</div>
+          <div class="profile-bio" id="my-bio">Люблю горы и тишину. Пишите, если по делу.</div>
+        </div>
+      </div>
+      <div class="settings-list">
+        <button class="settings-row" onclick="openSettingsDetail('privacy')">
+          <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+          <div class="label"><b>Конфиденциальность</b><small>Безопасность, видимость, автоудаление</small></div>
+          <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+        <button class="settings-row" onclick="openSettingsDetail('customization')">
+          <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.972c3.293 0 5.967-2.708 5.967-6C22 6.108 17.523 2 12 2Z"/></svg></div>
+          <div class="label"><b>Кастомизация интерфейса</b><small>Шрифты, цвета, обои, анимации</small></div>
+          <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+        <button class="settings-row" onclick="openSettingsDetail('account')">
+          <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M6 21v-1a6 6 0 0 1 12 0v1"/></svg></div>
+          <div class="label"><b>Свой аккаунт</b><small>Вся информация об аккаунте</small></div>
+          <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+        <button class="settings-row" onclick="openSettingsDetail('sounds')">
+          <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></div>
+          <div class="label"><b>Звуки и эффекты</b><small>Рингтоны, оповещения, без звука</small></div>
+          <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+        <button class="settings-row" onclick="openSettingsDetail('storage')">
+          <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 3H8a2 2 0 0 0-2 2v2h12V5a2 2 0 0 0-2-2Z"/></svg></div>
+          <div class="label"><b>Устройство и память</b><small>Кэш, загрузка медиа, сессии</small></div>
+          <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+        <button class="settings-row" onclick="openSettingsDetail('language')">
+          <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"/></svg></div>
+          <div class="label"><b>Язык</b><small id="lang-current-label">Русский</small></div>
+          <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+      <div class="settings-footer-note">Rumesen заботится о вашей безопасности</div>
+    </div>
+  </div>
+
+  <!-- ---- TAB: APPS ---- -->
+  <div class="tab-page hidden" id="tab-apps">
+    <div class="topbar">
+      <div class="brand-row">
+        <div class="brand-name"><span>П</span><span>р</span><span>и</span><span>л</span><span>о</span><span>ж</span><span>е</span><span>н</span><span>и</span><span>я</span></div>
+      </div>
+    </div>
+    <div class="scroll-area">
+      <div class="section-label">Доступные приложения</div>
+      <button class="app-tile" onclick="openAiBot()">
+        <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><line x1="12" y1="7" x2="12" y2="11"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/></svg></div>
+        <div class="meta"><b>ИИ-чат Rumesen</b><small>Ассистент на базе OpenRouter</small></div>
+        <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+      <div class="empty-state" style="padding:50px 30px;">
+        <p>Другие мини-приложения появятся здесь в следующих обновлениях</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav">
+    <button class="nav-item active" data-tab="chats" onclick="switchTab('chats')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg>
+      <span>Чаты</span>
+    </button>
+    <button class="nav-item" data-tab="friends" onclick="switchTab('friends')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>Друзья</span>
+      <span class="nav-badge hidden" id="friends-badge"></span>
+    </button>
+    <button class="nav-item" data-tab="calls" onclick="switchTab('calls')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92Z"/></svg>
+      <span>Звонки</span>
+    </button>
+    <button class="nav-item" data-tab="apps" onclick="switchTab('apps')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span>Приложения</span>
+    </button>
+    <button class="nav-item" data-tab="settings" onclick="switchTab('settings')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+      <span>Настройки</span>
+    </button>
+  </div>
+</div>
+
+<!-- ============ DIALOG SCREEN ============ -->
+<div class="screen offscreen-r" id="screen-dialog" data-active="false">
+  <div class="dlg-header">
+    <button class="icon-btn" onclick="goScreen('screen-main')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <div class="avatar sm" id="dlg-avatar">Т</div>
+    <div class="chat-meta" onclick="openDialogInfo()">
+      <div class="dlg-name" id="dlg-name">Тудушка</div>
+      <div class="dlg-status" id="dlg-status">персональный чат</div>
+    </div>
+    <div class="dlg-actions">
+      <button class="icon-btn" onclick="searchInDialog()">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </button>
+      <button class="icon-btn" onclick="toggleDlgMenu()">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="dlg-menu hidden" id="dlg-menu">
+    <button onclick="dlgAction('clear')">Очистить историю</button>
+    <button onclick="dlgAction('wallpaper')">Поменять обои</button>
+    <button onclick="dlgAction('block')" id="dlg-block-btn">Заблокировать</button>
+    <button onclick="dlgAction('delete')" class="danger">Удалить чат</button>
+  </div>
+  <div class="dlg-body" id="dlg-body"></div>
+  <div class="dlg-inputbar">
+    <button class="dlg-iconbtn" onclick="attachMedia()">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+    <div class="dlg-input-pill">
+      <input id="dlg-input" placeholder="Сообщение" oninput="onDlgInput(this.value)" onkeydown="if(event.key==='Enter')sendDlgMessage()">
+    </div>
+    <button class="send-r" id="dlg-send-btn" onclick="onSendBtn()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="send-icon-mic"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+      <span class="hidden" id="send-icon-r" style="font-family:var(--font-mono)">R</span>
+    </button>
+  </div>
+</div>
+
+<!-- ============ SETTINGS DETAIL SCREEN (generic container, filled by JS) ============ -->
+<div class="screen offscreen-r" id="screen-detail" data-active="false">
+  <div class="detail-header">
+    <button class="icon-btn" onclick="goScreen('screen-main')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <h2 id="detail-title">Раздел</h2>
+  </div>
+  <div class="detail-scroll" id="detail-body"></div>
+</div>
+
+<!-- ============ PROFILE EDIT SCREEN ============ -->
+<div class="screen offscreen-r" id="screen-profile-edit" data-active="false">
+  <div class="detail-header">
+    <button class="icon-btn" onclick="goScreen('screen-main')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <h2>Редактировать профиль</h2>
+  </div>
+  <div class="detail-scroll">
+    <div class="profile-header" id="pe-header" style="cursor:pointer;">
+      <div class="profile-avatar-wrap" id="pe-avatar-wrap" onclick="pullAvatar()">
+        <div class="profile-avatar" id="pe-avatar">А</div>
+        <small style="color:var(--txt-faint); margin-top:10px; font-size:11.5px;">нажмите, чтобы увеличить — потяните экран вверх</small>
+      </div>
+    </div>
+    <div class="field-block">
+      <label>Номер телефона</label>
+      <input class="field-input" value="+7 900 123-45-67" disabled>
+    </div>
+    <div class="field-block">
+      <label>Юзернейм <small style="color:var(--txt-faint); font-weight:400;">(менять можно 2 раза в неделю)</small></label>
+      <input class="field-input" id="pe-username" value="alexsmith">
+    </div>
+    <div class="field-block">
+      <label>О себе <small style="color:var(--txt-faint); font-weight:400;" id="pe-bio-count">до 190 символов</small></label>
+      <input class="field-input" id="pe-bio" value="Люблю горы и тишину. Пишите, если по делу." maxlength="190" oninput="updateBioCount(this.value)">
+    </div>
+    <div style="padding:18px;">
+      <button class="auth-btn" onclick="saveProfile()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ CALL SCREEN (UI ONLY, no real connection) ============ -->
+<div class="callscreen hidden" id="callscreen">
+  <div class="cs-video-bg hidden" id="cs-video-bg"></div>
+  <div class="cs-self-pip hidden" id="cs-self-pip">Вы</div>
+  <div class="cs-status" id="cs-status">Соединение...</div>
+  <div class="cs-avatar" id="cs-avatar">Т</div>
+  <div class="cs-name" id="cs-name">Тимур</div>
+  <div class="cs-timer" id="cs-timer">00:00</div>
+  <div class="cs-controls">
+    <button class="cs-btn" id="cs-mute" onclick="toggleCallBtn('mute')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+    </button>
+    <button class="cs-btn end" onclick="endCallScreen()">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M21.7 16.3l-3.7-1.1a1.4 1.4 0 0 0-1.4.4l-1.3 1.5a13.4 13.4 0 0 1-6.4-6.4l1.5-1.3a1.4 1.4 0 0 0 .4-1.4L9.7 4.3A1.4 1.4 0 0 0 8.3 3.3H5.4A1.4 1.4 0 0 0 4 4.8C4 14 10 20 19.2 20a1.4 1.4 0 0 0 1.4-1.4v-2.9a1.4 1.4 0 0 0-1-1.4Z"/></svg>
+    </button>
+    <button class="cs-btn" id="cs-cam" onclick="toggleCallBtn('cam')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 7l-7 5 7 5V7Z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+    </button>
+    <button class="cs-btn" id="cs-speaker" onclick="toggleCallBtn('speaker')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- ============ INCOMING CALL OVERLAY ============ -->
+<div class="callscreen hidden" id="incoming-call">
+  <div class="cs-status">Входящий звонок</div>
+  <div class="cs-avatar" id="ic-avatar">Т</div>
+  <div class="cs-name" id="ic-name">Тимур</div>
+  <div class="cs-timer" id="ic-type">аудиозвонок</div>
+  <div class="cs-controls">
+    <button class="cs-btn end" onclick="declineIncoming()">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="none" style="transform:rotate(135deg)"><path d="M21.7 16.3l-3.7-1.1a1.4 1.4 0 0 0-1.4.4l-1.3 1.5a13.4 13.4 0 0 1-6.4-6.4l1.5-1.3a1.4 1.4 0 0 0 .4-1.4L9.7 4.3A1.4 1.4 0 0 0 8.3 3.3H5.4A1.4 1.4 0 0 0 4 4.8C4 14 10 20 19.2 20a1.4 1.4 0 0 0 1.4-1.4v-2.9a1.4 1.4 0 0 0-1-1.4Z"/></svg>
+    </button>
+    <button class="cs-btn on" onclick="acceptIncoming()">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M21.7 16.3l-3.7-1.1a1.4 1.4 0 0 0-1.4.4l-1.3 1.5a13.4 13.4 0 0 1-6.4-6.4l1.5-1.3a1.4 1.4 0 0 0 .4-1.4L9.7 4.3A1.4 1.4 0 0 0 8.3 3.3H5.4A1.4 1.4 0 0 0 4 4.8C4 14 10 20 19.2 20a1.4 1.4 0 0 0 1.4-1.4v-2.9a1.4 1.4 0 0 0-1-1.4Z"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- ============ CREATE GROUP/CHANNEL/CONTACT MODAL ============ -->
+<div class="screen offscreen-r" id="screen-create" data-active="false">
+  <div class="detail-header">
+    <button class="icon-btn" onclick="goScreen('screen-main')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <h2 id="create-title">Создать</h2>
+  </div>
+  <div class="detail-scroll" id="create-body"></div>
+</div>
+
+<!-- ============ QR SCREEN ============ -->
+<div class="screen offscreen-r" id="screen-qr" data-active="false">
+  <div class="detail-header">
+    <button class="icon-btn" onclick="goScreen('screen-main')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <h2 id="qr-title">Мой QR-код</h2>
+  </div>
+  <div class="detail-scroll" style="display:flex; flex-direction:column; align-items:center; padding-top:60px;" id="qr-body">
+    <div style="width:220px; height:220px; background:repeating-linear-gradient(45deg,#26262b 0 10px,#1a1a1d 10px 20px); clip-path:var(--jag); display:flex; align-items:center; justify-content:center;">
+      <svg width="90" height="90" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><line x1="14" y1="14" x2="14" y2="21"/><line x1="21" y1="14" x2="21" y2="21"/><line x1="14" y1="17.5" x2="21" y2="17.5"/></svg>
+    </div>
+    <p style="margin-top:20px; color:var(--txt-faint); font-size:13px; text-align:center; padding:0 40px;">Покажите этот код другому пользователю Rumesen, чтобы добавиться в друзья</p>
+  </div>
+</div>
+
+<!-- ============ AI BOT SCREEN ============ -->
+<div class="screen offscreen-r" id="screen-aibot" data-active="false">
+  <div class="dlg-header">
+    <button class="icon-btn" onclick="goScreen('screen-main')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <div class="avatar sm" style="background:linear-gradient(135deg,var(--accent),var(--accent2));">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0a0a0c" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><line x1="12" y1="7" x2="12" y2="11"/></svg>
+    </div>
+    <div class="chat-meta">
+      <div class="dlg-name">ИИ-чат Rumesen</div>
+      <div class="dlg-status" id="bot-status-line">через OpenRouter</div>
+    </div>
+    <div class="dlg-actions">
+      <button class="icon-btn" onclick="openAiBotSettings()">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+      </button>
+    </div>
+  </div>
+  <div id="bot-key-warning"></div>
+  <div class="dlg-body" id="bot-body"></div>
+  <div class="dlg-inputbar">
+    <div class="dlg-input-pill">
+      <input id="bot-input" placeholder="Спросите что-нибудь..." onkeydown="if(event.key==='Enter')sendBotMessage()">
+    </div>
+    <button class="send-r active" onclick="sendBotMessage()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- ============ AI BOT SETTINGS SCREEN ============ -->
+<div class="screen offscreen-r" id="screen-aibot-settings" data-active="false">
+  <div class="detail-header">
+    <button class="icon-btn" onclick="goScreen('screen-aibot')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <h2>Настройки ИИ-чата</h2>
+  </div>
+  <div class="detail-scroll">
+    <div class="api-key-warning">
+      <b>Где взять ключ OpenRouter</b>
+      Зарегистрируйтесь на openrouter.ai, откройте раздел "Keys", создайте новый ключ (начинается на sk-or-v1-...) и вставьте его в поле ниже. Ключ хранится только на вашем устройстве и не передаётся в Rumesen — запросы идут прямо с вашего телефона на OpenRouter.
+    </div>
+    <div class="field-block">
+      <label>API-ключ OpenRouter</label>
+      <input class="field-input" type="password" id="bot-api-key" placeholder="sk-or-v1-...">
+    </div>
+    <div class="model-select-row">
+      <span style="font-size:14px;">Модель</span>
+      <select id="bot-model-select">
+        <option value="openrouter/auto">Авто (по умолчанию)</option>
+        <option value="anthropic/claude-3.5-haiku">Claude 3.5 Haiku</option>
+        <option value="openai/gpt-4o-mini">GPT-4o mini</option>
+        <option value="google/gemini-flash-1.5">Gemini Flash 1.5</option>
+        <option value="meta-llama/llama-3.1-8b-instruct:free">Llama 3.1 8B (free)</option>
+      </select>
+    </div>
+    <div style="padding:18px;">
+      <button class="auth-btn" onclick="saveBotSettings()">Сохранить</button>
+    </div>
+    <div class="section-label">Действия</div>
+    <div class="option-row danger-row" onclick="clearBotHistory()"><span>Очистить историю переписки с ботом</span></div>
+  </div>
+</div>
+
+<!-- ============ DIALOG INFO SCREEN ============ -->
+<div class="screen offscreen-r" id="screen-dialog-info" data-active="false">
+  <div class="detail-header">
+    <button class="icon-btn" onclick="goScreen('screen-dialog')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <h2>Информация</h2>
+  </div>
+  <div class="detail-scroll">
+    <div class="profile-header">
+      <div class="profile-avatar-wrap" style="padding-top:20px;">
+        <div class="profile-avatar" id="di-avatar" style="width:90px;height:90px;font-size:30px;">Т</div>
+        <div class="profile-name" id="di-name">Тудушка</div>
+        <div class="profile-handle" id="di-handle">личный чат-заметка</div>
+      </div>
+    </div>
+    <div class="settings-list">
+      <div class="settings-row"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div><div class="label"><b>Медиафайлы</b><small>Фото, видео и файлы этого чата</small></div></div>
+      <div class="settings-row"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><div class="label"><b>Уведомления</b><small>Звук включён</small></div></div>
+    </div>
+  </div>
+</div>
+
+</div>
+<script src="script.js"></script>
+</body>
+</html>
